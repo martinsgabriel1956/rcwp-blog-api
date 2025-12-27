@@ -1,0 +1,113 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Roles {
+  MANAGER
+  CLIENT
+  MARKETING
+}
+
+model User {
+  id              String    @id @default(uuid())
+  email           String    @unique
+  name            String?
+  lastName        String?
+  password        String?
+  hash            String?
+  csrfSecret      String?   @map("csrf-secret")
+  avatar          String?
+  isActive        Boolean   @default(true) @map("is_active")
+  emailVerified   Boolean   @default(false) @map("email_verified")
+  emailVerifiedAt DateTime? @map("email_verified_at")
+
+  role               Roles                @default(CLIENT)
+  posts              Post[]
+  PasswordResetToken PasswordResetToken[]
+
+  @@map("users")
+}
+
+model Post {
+  id             String           @id @default(uuid())
+  title          String
+  slug           String           @unique
+  content        String
+  cover          String
+  excerpt        String
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  author         User?            @relation(fields: [authorId], references: [id])
+  authorId       String?
+  postImageCache PostImageCache[]
+
+  @@map("posts")
+}
+
+model PostImageCache {
+  id        String   @id @default(uuid())
+  key       String
+  expiresAt BigInt   @map("expires_at")
+  url       String
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  postId    String   @map("post_id")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([postId, key])
+  @@map("post_image_cache")
+}
+
+model NewsletterSubscriber {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  @@map("newsletter_subscriber")
+}
+
+model PasswordResetToken {
+  id        String   @id @default(uuid())
+  token     String   @unique
+  userId    String   @map("user_id")
+  user      User     @relation(fields: [userId], references: [id])
+  createdAt DateTime @default(now())
+  expiresAt DateTime @map("expires_at")
+
+  usedAt    DateTime? @map("used_at") // evita reutilização de token
+  ipAddress String?   @map("ip_address")
+  userAgent String?   @map("user_agent")
+
+  @@index([userId])
+  @@map("password_reset_tokens")
+}
+
+model AuditLog {
+  id        String   @id @default(uuid()) @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at")
+
+  entity   String
+  entityId String? @map("entity_id") @db.Uuid
+  action   String  @db.VarChar(50)
+
+  userId    String? @map("user_id") @db.Uuid
+  ipAddress String? @map("ip_address")
+  userAgent String? @map("user_agent") @db.Text
+
+  // Mantém JSON apenas para mudanças (uso legítimo)
+  changes  Json? // {after: {...}, ...}
+  previous Json? // {before: {...}, ...}
+  metadata Json?
+
+  @@index([entity, entityId])
+  @@index([userId])
+  @@index([createdAt])
+  @@index([action])
+  @@map("audit_logs")
+}
