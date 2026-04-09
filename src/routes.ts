@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { blogAuthRoutes } from "./modules/blog/blog.route.js";
 
 export async function publicRoutes(app: FastifyInstance) {
   app.get("/health", (_, reply) => {
@@ -14,7 +15,7 @@ export async function publicRoutes(app: FastifyInstance) {
 }
 
 export async function privateRoutes(app: FastifyInstance) {
-  app.post("/posts", () => {})
+  app.register(blogAuthRoutes);
   app.put("/posts/:id", () => {})
   app.delete("/posts/:id", async (request, reply) => {})
 }
